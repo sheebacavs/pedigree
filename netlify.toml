@@ -1,0 +1,36 @@
+# Netlify settings for the Pedigree program.
+# The site is plain HTML/CSS/JavaScript in /public (no build step).
+# The server code is one Netlify Function (netlify/functions/api.mjs) at /api/*.
+# Database tables are created by the SQL files in netlify/database/migrations,
+# which Netlify applies automatically on every deploy.
+
+[build]
+  publish = "public"
+  command = "echo 'No build step needed'"
+
+[build.environment]
+  NODE_VERSION = "22"
+
+[functions]
+  directory = "netlify/functions"
+  node_bundler = "esbuild"
+
+# Keep the program out of search engines and lock down the browser.
+[[headers]]
+  for = "/*"
+  [headers.values]
+    X-Robots-Tag = "noindex, nofollow"
+    X-Frame-Options = "DENY"
+    X-Content-Type-Options = "nosniff"
+    Referrer-Policy = "same-origin"
+    Permissions-Policy = "camera=(), microphone=(), geolocation=()"
+
+[[headers]]
+  for = "/js/*"
+  [headers.values]
+    Cache-Control = "no-cache"
+
+[[headers]]
+  for = "/css/*"
+  [headers.values]
+    Cache-Control = "no-cache"

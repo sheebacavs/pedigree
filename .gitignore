@@ -1,0 +1,8 @@
+node_modules/
+.localdata/
+.netlify/
+.env
+.env.*
+.DS_Store
+Thumbs.db
+*.log
