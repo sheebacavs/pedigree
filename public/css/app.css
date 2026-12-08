@@ -164,6 +164,8 @@ input:focus, select:focus, textarea:focus { outline: none; border-color: var(--f
   max-height: calc(100dvh - 20px); box-shadow: 0 20px 60px rgba(0, 0, 0, .3); color: var(--ink);
 }
 .modal.small { width: min(480px, calc(100vw - 20px)); }
+.modal.image-modal { width: min(1100px, calc(100vw - 20px)); }
+.share-preview { display: block; width: 100%; height: auto; border: 1px solid var(--line); border-radius: 6px; background: #fff; }
 .modal::backdrop { background: rgba(18, 24, 38, .5); }
 .modal-body { display: flex; flex-direction: column; gap: 12px; padding: 18px 20px 0; max-height: calc(100dvh - 20px); overflow-y: auto; }
 .modal-head { display: flex; align-items: center; gap: 10px; }

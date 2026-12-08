@@ -3,7 +3,7 @@
 // shows the dog plus 4 generations of ancestors (3 on phones).
 import { store, can } from '../store.js';
 import { esc, nameHtml, fullName, longDate, SEX_LABEL, todayLong } from '../format.js';
-import { icons } from '../ui.js';
+import { icons, setBusy, toast } from '../ui.js';
 import { openDogEditor } from './editor.js';
 
 const SCREEN_GENS = 4; // generations of ancestors on computers and iPads
@@ -115,6 +115,7 @@ export function renderPedigree(container, id) {
         <h1 class="page-title pedigree-title">${nameHtml(dog, store.titles)}</h1>
         <div class="toolbar-actions">
           ${editable ? `<button type="button" class="btn" data-edit="${dog.id}">${icons.pencil}<span>Edit</span></button>` : ''}
+          <button type="button" class="btn" data-share-image title="Make a picture of the printed pedigree to send by text or email">${icons.share}<span>Share Image</span></button>
           <button type="button" class="btn primary" data-print>${icons.print}<span>Print / PDF</span></button>
         </div>
       </div>
@@ -148,9 +149,70 @@ export function renderPedigree(container, id) {
       openDogEditor({ linkAs: { childId: Number(add.dataset.child), role } });
       return;
     }
+    const share = e.target.closest('[data-share-image]');
+    if (share) {
+      e.preventDefault();
+      shareImage(dog, share);
+      return;
+    }
     if (e.target.closest('[data-print]')) {
       window.print();
     }
   };
   document.title = `${dog.registered_name} – Pedigree`;
+}
+
+/** Make the picture, then send it to the device's share menu (phones and iPads) or show it with Save / Share buttons. */
+async function shareImage(dog, button) {
+  setBusy(button, true, 'Making picture…');
+  let made;
+  try {
+    const mod = await import('../share-image.js');
+    made = { ...(await mod.makePedigreeImage(dog)), mod };
+  } catch (err) {
+    setBusy(button, false);
+    toast(err?.message || 'The picture could not be made.', 'error');
+    return;
+  }
+  setBusy(button, false);
+  const { file, url, mod } = made;
+  const title = `${dog.registered_name} pedigree`;
+  const touch = window.matchMedia?.('(pointer: coarse)').matches;
+  if (touch && mod.canShareFile(file)) {
+    const result = await mod.shareFile(file, title);
+    if (result !== 'blocked') { URL.revokeObjectURL(url); return; }
+  }
+  showImageDialog({ file, url, title, mod });
+}
+
+function showImageDialog({ file, url, title, mod }) {
+  const canShare = mod.canShareFile(file);
+  const dlg = document.createElement('dialog');
+  dlg.className = 'modal image-modal';
+  dlg.innerHTML = `
+    <form method="dialog" class="modal-body">
+      <div class="modal-head">
+        <h2>Pedigree picture</h2>
+        <button value="close" class="icon-btn" aria-label="Close">${icons.close}</button>
+      </div>
+      <img class="share-preview" src="${url}" alt="${esc(title)}">
+      <p class="muted small">${canShare ? 'Share sends it to Messages, Mail and other apps.' : 'Save the picture, then attach it to a text or email.'}${'ontouchstart' in window ? ' You can also press and hold the picture to save or share it.' : ''}</p>
+      <div class="modal-actions">
+        <button value="close" class="btn">Close</button>
+        <span class="spacer"></span>
+        <button type="button" class="btn" data-save>${icons.download}<span>Save image</span></button>
+        ${canShare ? `<button type="button" class="btn primary" data-share>${icons.share}<span>Share…</span></button>` : ''}
+      </div>
+    </form>`;
+  document.body.appendChild(dlg);
+  dlg.addEventListener('click', async (e) => {
+    if (e.target.closest('[data-save]')) mod.downloadUrl(url, file.name);
+    if (e.target.closest('[data-share]')) {
+      const result = await mod.shareFile(file, title);
+      if (result === 'shared') dlg.close();
+      else if (result === 'blocked') toast('Sharing isn\'t available here. Use Save image instead.', 'error');
+    }
+  });
+  dlg.addEventListener('close', () => { URL.revokeObjectURL(url); dlg.remove(); });
+  dlg.showModal();
 }

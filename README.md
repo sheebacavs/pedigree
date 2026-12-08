@@ -1,7 +1,8 @@
 # Pedigree
 
 A private dog pedigree database: search, add and edit dogs, view a 4-generation
-pedigree (3 on phones), and print it on Letter paper or save it as a PDF.
+pedigree (3 on phones), print it on Letter paper or save it as a PDF, or share it
+as a picture (Share Image) to send by text or email.
 Sign-in is by invitation only.
 
 Live address (once set up): **https://pedigree.sheebacav.com**
